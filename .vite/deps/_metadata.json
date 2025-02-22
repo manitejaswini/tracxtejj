@@ -1,0 +1,85 @@
+{
+  "hash": "737504c3",
+  "configHash": "508f9d70",
+  "lockfileHash": "fb7995de",
+  "browserHash": "1ce7398b",
+  "optimized": {
+    "react": {
+      "src": "../../node_modules/react/index.js",
+      "file": "react.js",
+      "fileHash": "e138fc23",
+      "needsInterop": true
+    },
+    "react-dom/client": {
+      "src": "../../node_modules/react-dom/client.js",
+      "file": "react-dom_client.js",
+      "fileHash": "9084975d",
+      "needsInterop": true
+    },
+    "react-router-dom": {
+      "src": "../../node_modules/react-router-dom/dist/index.mjs",
+      "file": "react-router-dom.js",
+      "fileHash": "f9ca2b6e",
+      "needsInterop": false
+    },
+    "@react-oauth/google": {
+      "src": "../../node_modules/@react-oauth/google/dist/index.esm.js",
+      "file": "@react-oauth_google.js",
+      "fileHash": "3439e6bc",
+      "needsInterop": false
+    },
+    "@supabase/supabase-js": {
+      "src": "../../node_modules/@supabase/supabase-js/dist/module/index.js",
+      "file": "@supabase_supabase-js.js",
+      "fileHash": "d8480a0a",
+      "needsInterop": false
+    },
+    "web3": {
+      "src": "../../node_modules/web3/lib/esm/index.js",
+      "file": "web3.js",
+      "fileHash": "bb9fa068",
+      "needsInterop": false
+    },
+    "axios": {
+      "src": "../../node_modules/axios/index.js",
+      "file": "axios.js",
+      "fileHash": "b94528c7",
+      "needsInterop": false
+    },
+    "ethers": {
+      "src": "../../node_modules/ethers/lib.esm/index.js",
+      "file": "ethers.js",
+      "fileHash": "bc02b377",
+      "needsInterop": false
+    },
+    "@eslint/js": {
+      "src": "../../node_modules/@eslint/js/src/index.js",
+      "file": "@eslint_js.js",
+      "fileHash": "2d71d444",
+      "needsInterop": true
+    }
+  },
+  "chunks": {
+    "browser-MBQQQNHC": {
+      "file": "browser-MBQQQNHC.js"
+    },
+    "browser-ZN7IKODB": {
+      "file": "browser-ZN7IKODB.js"
+    },
+    "chunk-CHO7U44Y": {
+      "file": "chunk-CHO7U44Y.js"
+    },
+    "chunk-MXDPTFRY": {
+      "file": "chunk-MXDPTFRY.js"
+    },
+    "chunk-6EAUJK3H": {
+      "file": "chunk-6EAUJK3H.js"
+    },
+    "chunk-5U7U5D43": {
+      "file": "chunk-5U7U5D43.js"
+    },
+    "chunk-4B2QHNJT": {
+      "file": "chunk-4B2QHNJT.js"
+    }
+  }
+}

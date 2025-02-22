@@ -1,13 +1,17 @@
 import { useState, useEffect } from "react";
 import { supabase } from "../utils/supabaseClient";
 import { useLocation } from "react-router-dom";
+import "../styles/Requests.css"; 
 
 const Requests = () => {
   const location = useLocation();
   const email = location.state?.email;
   const [requests, setRequests] = useState([]);
   const [statusMessage, setStatusMessage] = useState("");
+  const [loading, setLoading] = useState(true);
+  const [animatedRequest, setAnimatedRequest] = useState(null);
 
+  // Your existing useEffect and handleRequest functions remain unchanged
   useEffect(() => {
     const fetchRequests = async () => {
       const { data, error } = await supabase
@@ -21,14 +25,16 @@ const Requests = () => {
       }
 
       setRequests(data);
+      setLoading(false);
     };
 
     fetchRequests();
   }, [email]);
+
   const handleRequest = async (request, accept) => {
+    setAnimatedRequest(request.id);
     if (accept) {
       try {
-        // Fetch the leaderboard
         const { data: leaderboard, error: fetchError } = await supabase
           .from("leaderboards")
           .select("users")
@@ -41,7 +47,6 @@ const Requests = () => {
           return;
         }
   
-        // Fetch the user's current steps, nickname, and leaderboards from user_profiles
         const { data: userProfile, error: profileFetchError } = await supabase
           .from("user_profiles")
           .select("steps, nickname, leaderboards")
@@ -60,7 +65,6 @@ const Requests = () => {
           ? userProfile.leaderboards
           : [];
   
-        // Add the user to the leaderboard's users array with their nickname and steps
         const updatedUsers = [
           ...leaderboard.users,
           {
@@ -82,7 +86,6 @@ const Requests = () => {
           return;
         }
   
-        // Append the new leaderboard ID to the user's leaderboards
         const updatedLeaderboards = [...existingLeaderboards, request.leaderboard_id];
   
         const { error: profileUpdateError } = await supabase
@@ -96,7 +99,6 @@ const Requests = () => {
           return;
         }
   
-        // Remove the request
         const { error: deleteError } = await supabase
           .from("requests")
           .delete()
@@ -114,7 +116,6 @@ const Requests = () => {
         setStatusMessage("Failed to process the request.");
       }
     } else {
-      // Decline the request (delete it from the table)
       const { error: deleteError } = await supabase
         .from("requests")
         .delete()
@@ -129,28 +130,87 @@ const Requests = () => {
       setStatusMessage("Request declined.");
     }
   
-    // Refresh the requests list
-    setRequests((prev) => prev.filter((r) => r.id !== request.id));
+    setTimeout(() => {
+      setRequests((prev) => prev.filter((r) => r.id !== request.id));
+      setAnimatedRequest(null);
+    }, 500);
   };
-  
+
+  if (loading) {
+    return (
+      <div className="requests-container">
+        <div className="animated-bg"></div>
+        <div className="loading-spinner">
+          <div className="spinner"></div>
+          <p>Loading requests...</p>
+        </div>
+      </div>
+    );
+  }
+
   if (!requests.length) {
-    return <p>No pending requests.</p>;
+    return (
+      <div className="requests-container">
+        <div className="animated-bg"></div>
+        <div className="empty-state">
+          <div className="character no-requests"></div>
+          <h2 className="gradient-text">No Pending Requests</h2>
+          <p>When someone invites you to join a leaderboard, you'll see it here!</p>
+        </div>
+      </div>
+    );
   }
 
   return (
-    <div>
-      <h1>Requests</h1>
-      {statusMessage && <p>{statusMessage}</p>}
-      <ul>
-        {requests.map((request) => (
-          <li key={request.id}>
-            {request.sender_email} has invited you to join{" "}
-            {request.leaderboard_name}.
-            <button onClick={() => handleRequest(request, true)}>Yes</button>
-            <button onClick={() => handleRequest(request, false)}>No</button>
-          </li>
-        ))}
-      </ul>
+    <div className="requests-container">
+      {/* Animated Background */}
+      <div className="animated-bg"></div>
+      
+      {/* Floating Particles */}
+      <div className="particle"></div>
+      <div className="particle"></div>
+      <div className="particle"></div>
+      <div className="particle"></div>
+
+      <div className="requests-content">
+        <h1 className="gradient-text">Friend Requests</h1>
+        
+        {statusMessage && (
+          <div className="status-message">
+            <p>{statusMessage}</p>
+          </div>
+        )}
+
+        <div className="requests-list">
+          {requests.map((request) => (
+            <div 
+              key={request.id} 
+              className={`request-card ${animatedRequest === request.id ? 'animate-out' : ''}`}
+            >
+              <div className="character friend-avatar"></div>
+              <div className="request-info">
+                <h3>{request.sender_email}</h3>
+                <p>has invited you to join</p>
+                <h4>{request.leaderboard_name}</h4>
+              </div>
+              <div className="request-actions">
+                <button 
+                  className="accept-btn"
+                  onClick={() => handleRequest(request, true)}
+                >
+                  Accept
+                </button>
+                <button 
+                  className="decline-btn"
+                  onClick={() => handleRequest(request, false)}
+                >
+                  Decline
+                </button>
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
     </div>
   );
 };

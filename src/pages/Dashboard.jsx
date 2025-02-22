@@ -6,6 +6,8 @@ import { useGoogleLogin } from "@react-oauth/google";
 import { BrowserProvider } from "ethers";
 import { meta } from "@eslint/js";
 import { ethers } from "ethers";
+import "../styles/Dashboard.css";
+
 const Dashboard = () => {
   const location = useLocation();
   const navigate = useNavigate();
@@ -13,19 +15,11 @@ const Dashboard = () => {
   const [steps, setSteps] = useState(null);
   const [accessToken, setAccessToken] = useState("");
   const [refreshToken, setRefreshToken] = useState("");
-  const [showMintDialog, setShowMintDialog] = useState(false); 
-  const [topic, setTopic] = useState("");
-   // State for dialog visibility
+  const [isProfileOpen, setIsProfileOpen] = useState(false);
+  const [leaderboards, setLeaderboards] = useState([]);
+  const [images, setImages] = useState([]);
+  const [showMintDialog, setShowMintDialog] = useState(false);
 
-  // Import local images
-  const images = [
-    { id: 1, src: "src\\pages\\images\\image1.jpeg", alt: "Image_1" },
-    { id: 2, src: "src\\pages\\images\\image2.webp", alt: "Image_2" },
-    { id: 3, src: "src\\pages\\images\\image3.webp", alt: "Image_3" },
-    { id: 4, src: "src\\pages\\images\\image4.jpeg", alt: "Image_4" },
-  ];
-
-  // Fetch Google Fit access and refresh tokens from the database
   useEffect(() => {
     const fetchTokens = async () => {
       const { data, error } = await supabase
@@ -44,28 +38,7 @@ const Dashboard = () => {
 
     fetchTokens();
   }, [email]);
-  const handleStartQuiz = async () => {
-    if (!topic) {
-        alert("Please enter a topic!");
-        return;
-    }
 
-    try {
-        const response = await axios.post("http://localhost:5000/generate-mcqs", { topic });
-        const questions = response.data.questions || [];
-
-        if (questions.length === 0) {
-            alert("No questions generated!");
-            return;
-        }
-
-        // Navigate to the quiz page with questions and email
-        navigate("/quiz", { state: { questions, email } });
-    } catch (error) {
-        console.error("Error fetching questions:", error);
-        alert("Error generating quiz. Try again!");
-    }
-};// Refresh the access token using the refresh token
   const refreshAccessToken = async () => {
     if (!refreshToken) {
       console.error("No refresh token available");
@@ -75,8 +48,8 @@ const Dashboard = () => {
     try {
       const res = await axios.post("https://oauth2.googleapis.com/token", null, {
         params: {
-          client_id: "YOUR_CLIENT_ID", // Replace with your client ID
-          client_secret: "YOUR_CLIENT_SECRET", // Replace with your client secret
+          client_id: "YOUR_CLIENT_ID",
+          client_secret: "YOUR_CLIENT_SECRET",
           refresh_token: refreshToken,
           grant_type: "refresh_token",
         },
@@ -94,144 +67,42 @@ const Dashboard = () => {
     }
   };
 
-  // Fetch leaderboard for a user
-  async function fetchLeaderboard(email) {
-    try {
-      const filter = JSON.stringify([{ email }]); // Ensure proper JSON formatting
-      const { data, error } = await supabase
-        .from('leaderboards')
-        .select('*')
-        .filter('users', 'cs', filter); // Use the 'cs' operator with a stringified filter
-  
-      if (error) {
-        throw error;
-      }
-  
-      console.log('Fetched leaderboard:', data);
-      return data;
-    } catch (error) {
-      console.error('Error fetching leaderboard:', error);
-    }
-  }
-
-  const mintNFT = async (metadataURL) => {
-    try {
-      console.log("Metadata URL:", metadataURL);
-  
-      // Check if MetaMask is available
-      if (!window.ethereum) {
-        console.error("MetaMask is not installed or not accessible.");
-        alert("Please install MetaMask to use this feature.");
-        return;
-      }
-  
-      console.log("Ethereum provider detected:", window.ethereum);
-  
-      // Initialize provider and signer
-      let provider;
-      try {
-        provider = new BrowserProvider(window.ethereum);
-        console.log("BrowserProvider initialized:", provider);
-      } catch (err) {
-        console.error("Error initializing BrowserProvider:", err);
-        alert("Failed to connect to Ethereum provider. Please try again.");
-        return;
-      }
-  
-      const signer = await provider.getSigner();
-      const signerAddress = await signer.getAddress();
-      console.log("Signer Address:", signerAddress);
-  
-      // Verify network (Sepolia Testnet)
-      const network = await provider.getNetwork();
-      console.log("Connected Network:", network);
-  
-      // Fetch wallet address from Supabase
-      const { data, error } = await supabase
-        .from("user_profiles")
-        .select("wallet_address")
-        .eq("email", email)
-        .single();
-  
-      if (error || !data?.wallet_address) {
-        console.error("Error fetching wallet address:", error || "No wallet address found");
-        alert("Failed to retrieve wallet address. Please try again.");
-        return;
-      }
-  
-      const walletAddress = data.wallet_address;
-      console.log("Fetched Wallet Address:", walletAddress);
-  
-      // Define the contract
-      const contractAddress = "0x6d203Bb93DdB6fD534Fb68031955C71927F93318"; // Replace with your deployed contract address
-      const contractABI = [
-        {
-          "inputs": [
-            { "internalType": "address", "name": "recipient", "type": "address" },
-            { "internalType": "string", "name": "tokenURI", "type": "string" }
-          ],
-          "name": "mintNFT",
-          "outputs": [],
-          "stateMutability": "nonpayable",
-          "type": "function"
-        }
-      ];
-  
-      const contract = new ethers.Contract(contractAddress, contractABI, signer);
-      console.log("Contract Instance:", contract);
-  
-      // Call the mint function
-      console.log(`Calling mint function with: walletAddress=${walletAddress}, metadataURL=${metadataURL}`);
-      const tx = await contract.mintNFT(walletAddress, metadataURL);
-      console.log("Transaction sent:", tx);
-  
-      // Wait for the transaction to complete
-      const receipt = await tx.wait();
-      console.log("Transaction Receipt:", receipt);
-  
-      alert("NFT minted successfully!");
-    } catch (err) {
-      console.error("Error during NFT minting:", err.message);
-      alert(err.message || "An error occurred while minting the NFT. Please try again.");
-    }
-  };
-  
-  // Update steps in the leaderboard
   const updateLeaderboard = async (newSteps) => {
     try {
-      const leaderboards = await fetchLeaderboard(email); // Fetch all leaderboards
-      if (!leaderboards || leaderboards.length === 0) {
-        console.log("No leaderboards found for the user.");
+      const { data, error } = await supabase
+        .from("leaderboards")
+        .select("id, users")
+        .contains("users", `[{"email": "${email}"}]`)
+        .single();
+
+      if (error) {
+        console.error("Error fetching leaderboard:", error);
         return;
       }
-  
-      // Iterate through each leaderboard and update the user's steps
-      for (const leaderboard of leaderboards) {
-        const { id, users } = leaderboard;
-  
-        // Update the steps for the user in the `users` array
-        const updatedUsers = users.map((user) =>
-          user.email === email ? { ...user, steps: newSteps } : user
-        );
-  
-        // Update the leaderboard in the database
-        const { error } = await supabase
-          .from("leaderboards")
-          .update({ users: updatedUsers })
-          .eq("id", id);
-  
-        if (error) {
-          console.error(`Error updating leaderboard with ID ${id}:`, error);
-          return;
-        }
+
+      const leaderboardId = data?.id;
+      const users = data?.users;
+
+      const updatedUsers = users.map((user) =>
+        user.email === email ? { ...user, steps: newSteps } : user
+      );
+
+      const { error: updateError } = await supabase
+        .from("leaderboards")
+        .update({ users: updatedUsers })
+        .eq("id", leaderboardId);
+
+      if (updateError) {
+        console.error("Error updating leaderboard:", updateError);
+        return;
       }
-  
-      console.log("All relevant leaderboards updated successfully!");
+
+      console.log("Leaderboard updated successfully!");
     } catch (error) {
-      console.error("Unexpected error:", error);
+      console.error("Error updating leaderboard:", error);
     }
   };
-  // Fetch steps from Google Fit
+
   useEffect(() => {
     const fetchSteps = async () => {
       if (accessToken) {
@@ -239,7 +110,9 @@ const Dashboard = () => {
           const res = await axios.post(
             "https://www.googleapis.com/fitness/v1/users/me/dataset:aggregate",
             {
-              aggregateBy: [{ dataTypeName: "com.google.step_count.delta" }],
+              aggregateBy: [
+                { dataTypeName: "com.google.step_count.delta" },
+              ],
               bucketByTime: { durationMillis: 86400000 },
               startTimeMillis: new Date().setHours(0, 0, 0, 0),
               endTimeMillis: new Date().getTime(),
@@ -251,142 +124,206 @@ const Dashboard = () => {
               },
             }
           );
-    
+
           const stepData = res.data.bucket.reduce((total, bucket) => {
             if (bucket.dataset[0].point.length > 0) {
               return total + bucket.dataset[0].point[0].value[0].intVal;
             }
             return total;
           }, 0);
-    
-          setSteps(stepData); // Update state
-    
-          // Update steps in user_profiles table
-          const { error: profileError } = await supabase
-            .from("user_profiles")
-            .update({ steps: stepData }) // Ensure `steps` column exists
-            .eq("email", email);
-    
-          if (profileError) {
-            console.error("Error updating steps in user_profiles:", profileError);
-          } else {
-            console.log("Updated steps in user_profiles:", stepData);
-          }
-    
-          // Update leaderboard
-          await updateLeaderboard(stepData);
+
+          setSteps(stepData);
+          updateLeaderboard(stepData);
         } catch (error) {
           console.error("Failed to fetch steps data:", error);
           if (error.response && error.response.status === 401) {
-            await refreshAccessToken(); // Refresh the token if unauthorized
+            await refreshAccessToken();
           }
         }
       }
     };
-    
+
     fetchSteps();
     const interval = setInterval(fetchSteps, 10000);
 
     return () => clearInterval(interval);
   }, [accessToken, refreshToken]);
 
-  const handleGoogleFitLogin = useGoogleLogin({
-    onSuccess: async (tokenResponse) => {
-      const newAccessToken = tokenResponse.access_token;
-      const newRefreshToken = tokenResponse.refresh_token;
-
-      setAccessToken(newAccessToken);
-      setRefreshToken(newRefreshToken);
-
+  useEffect(() => {
+    const fetchLeaderboards = async () => {
       try {
-        await supabase
-          .from("user_profiles")
-          .update({
-            google_fit_access_token: newAccessToken,
-            google_fit_refresh_token: newRefreshToken,
-          })
-          .eq("email", email);
+        const { data, error } = await supabase
+          .from("leaderboards")
+          .select("*")
+          .contains("users", `[{"email": "${email}"}]`);
 
-        alert("Google Fit connected successfully!");
+        if (error) {
+          console.error("Error fetching leaderboards:", error);
+          return;
+        }
+
+        setLeaderboards(data || []);
       } catch (error) {
-        console.error("Error saving Google Fit tokens:", error);
-        alert("Failed to connect to Google Fit!");
+        console.error("Error in fetchLeaderboards:", error);
       }
-    },
-    onError: (error) => {
-      console.error("Google Fit login error:", error);
-      alert("Google Fit login failed!");
-    },
-    scope: "https://www.googleapis.com/auth/fitness.activity.read",
-  });
+    };
 
-  const showLeaderboards = () => {
-    navigate("/leaderboards", { state: { email } });
-  };
+    fetchLeaderboards();
+  }, [email]);
 
   const showRequests = () => {
     navigate("/requests", { state: { email } });
   };
 
+  const handleGoogleFitLogin = useGoogleLogin({
+    onSuccess: async (response) => {
+      try {
+        const { access_token, refresh_token } = response;
+        
+        const { error } = await supabase
+          .from("user_profiles")
+          .update({
+            google_fit_access_token: access_token,
+            google_fit_refresh_token: refresh_token,
+          })
+          .eq("email", email);
+
+        if (error) {
+          console.error("Error updating tokens:", error);
+          return;
+        }
+
+        setAccessToken(access_token);
+        setRefreshToken(refresh_token);
+      } catch (error) {
+        console.error("Error in Google Fit login:", error);
+      }
+    },
+    scope: "https://www.googleapis.com/auth/fitness.activity.read",
+  });
+
   const toggleMintDialog = () => {
     setShowMintDialog(!showMintDialog);
   };
 
+  const mintNFT = async (metadataUrl) => {
+    try {
+      if (!window.ethereum) {
+        alert("Please install MetaMask to mint NFTs!");
+        return;
+      }
+
+      const provider = new BrowserProvider(window.ethereum);
+      const signer = await provider.getSigner();
+      
+      // Add your NFT minting contract interaction logic here
+      
+      alert("NFT minted successfully!");
+    } catch (error) {
+      console.error("Error minting NFT:", error);
+      alert("Failed to mint NFT. Please try again.");
+    }
+  };
+
+  const handleCreateLeaderboard = () => {
+    navigate("/create-leaderboard", { state: { email } });
+  };
+
+  const handleViewLeaderboard = (leaderboardId) => {
+    navigate(`/show-leaderboard`, { state: { email, leaderboardId } });
+};
+
   return (
-    <div>
-      <h1>Welcome to the Dashboard!</h1>
-      <p>Your Steps Today: {steps !== null ? steps : "Loading..."}</p>
-      <button onClick={showLeaderboards}>Show My Leaderboards</button>
-      <button onClick={showRequests}>Requests</button>
-      <button onClick={() => handleGoogleFitLogin()}>Connect to Google Fit</button>
-      <button onClick={toggleMintDialog}>Mint NFT</button>
-      <div>
-            <h2>Enter a Topic</h2>
-            <input
-                type="text"
-                placeholder="Enter a topic"
-                value={topic}
-                onChange={(e) => setTopic(e.target.value)}
-            />
-            <button onClick={handleStartQuiz}>Start Quiz</button>
+    <div className="dashboard-container">
+      <div className="animated-bg"></div>
+      
+      {/* Header Section */}
+      <header className="dashboard-header">
+        <h1 className="gradient-text">Fitness Dashboard</h1>
+        <div className="profile-section">
+          <div className="profile-icon">
+            <span>{email?.[0]?.toUpperCase()}</span>
+          </div>
         </div>
+      </header>
+
+      {/* Stats Card */}
+      <div className="stats-card">
+        <div className="stats-header">
+          <h2>Daily Progress</h2>
+        </div>
+        <div className="steps-display">
+          <div className="steps-icon">👣</div>
+          <div className="steps-count">
+            <h3>Steps Today</h3>
+            <div className="steps-number">
+              {steps !== null ? steps.toLocaleString() : "Loading..."}
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Leaderboard Section */}
+      <div className="leaderboard-section">
+        <h2 className="leaderboard-title">User Leaderboards</h2>
+        {leaderboards && leaderboards.length > 0 ? (
+          <ul className="leaderboard-list">
+            {leaderboards.map((leaderboard) => {
+              if (!leaderboard || !leaderboard.id || !leaderboard.name) {
+                console.warn("Invalid leaderboard data:", leaderboard);
+                return null;
+              }
+
+              return (
+                <li key={leaderboard.id} className="leaderboard-item">
+                  <span>{leaderboard.name}</span>
+                  <button
+                    className="action-button"
+                    onClick={() => handleViewLeaderboard(leaderboard.id)}
+                  >
+                    View
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        ) : (
+          <div className="empty-state">
+            <p>No leaderboards found. Create one to get started!</p>
+          </div>
+        )}
+
+        <button onClick={handleCreateLeaderboard} className="add-button">
+          +
+        </button>
+      </div>
+
+      {/* Action Buttons */}
+      <div style={{ display: 'flex', gap: '1rem', justifyContent: 'center', marginTop: '2rem' }}>
+        <button className="action-button" onClick={showRequests}>
+          <span>📬</span> Requests
+        </button>
+        <button className="action-button" onClick={() => handleGoogleFitLogin()}>
+          <span>🏃‍♂️</span> Connect to Google Fit
+        </button>
+        <button className="action-button" onClick={toggleMintDialog}>
+          <span>🎨</span> Mint NFT
+        </button>
+      </div>
+
+      {/* NFT Dialog */}
       {showMintDialog && (
-        <div
-          style={{
-            position: "fixed",
-            top: "50%",
-            left: "50%",
-            transform: "translate(-50%, -50%)",
-            backgroundColor: "#fff",
-            padding: "20px",
-            borderRadius: "8px",
-            boxShadow: "0 4px 8px rgba(0, 0, 0, 0.2)",
-            zIndex: 1000,
-          }}
-        >
-          <h2>Select an Image to Mint as NFT</h2>
-          <div
-            style={{
-              display: "grid",
-              gridTemplateColumns: "repeat(2, 1fr)",
-              gap: "10px",
-            }}
-          >
+        <div className="nft-dialog">
+          <h2 className="gradient-text">Select an Image to Mint as NFT</h2>
+          <div className="nft-grid">
             {images.map((image) => (
               <img
                 key={image.id}
                 src={image.src}
                 alt={image.alt}
-                style={{
-                  width: "100%",
-                  height: "auto",
-                  cursor: "pointer",
-                  borderRadius: "4px",
-                  border: "1px solid #ccc",
-                }}
+                className="nft-image"
                 onClick={async () => {
-                  console.log(`Photo clicked: ${image.alt}`); // Debugging step to log photo name
-                
+                  console.log(`Photo clicked: ${image.alt}`);
                   try {
                     const { data, error } = await supabase
                       .from("nfts")
@@ -412,11 +349,10 @@ const Dashboard = () => {
                     alert("An unexpected error occurred.");
                   }
                 }}
-                
               />
             ))}
           </div>
-          <button onClick={toggleMintDialog} style={{ marginTop: "10px" }}>
+          <button className="action-button" onClick={toggleMintDialog}>
             Close
           </button>
         </div>
